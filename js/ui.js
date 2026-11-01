@@ -9,6 +9,7 @@ import { W, H, PAD, CELL } from './ui-constants.js';
 import { isInCheck, canPlaceAt } from './rules.js';
 import { boardToFen } from './notation.js';
 import { findKings } from './board.js';
+import { sortBlackReplies } from './tree.js';
 
 function updateFenInput() {
   const el = document.getElementById('fen-input');
@@ -382,6 +383,9 @@ export function showResult(pvTree, score, interrupted, initialBoard) {
     setMessage(interrupted ? '分析中斷' : state.continuousCheck ? '未找到連將殺必勝著法' : '無可用著法');
     return;
   }
+
+  // 紅方必勝時，優先列出黑方存活最久的變著。
+  if (!interrupted && score > MATE_VAL / 2) sortBlackReplies(pvTree);
 
   if (!interrupted) {
     if (Math.abs(score) < MATE_VAL / 2) {

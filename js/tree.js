@@ -19,6 +19,37 @@ export function generateForcedMoves(b, side, continuousCheck = false) {
 
 const evalOn = terminalState;
 
+// Number of plies in the longest displayed line below `node`.
+export function variationHeight(node) {
+  const children = node.children ?? [];
+  if (children.length === 0) return 0;
+  let max = 0;
+  for (const child of children) max = Math.max(max, variationHeight(child));
+  return max + 1;
+}
+
+// A black node flagged mate/stalemate means red is mated/stalemated, so black
+// does not lose on that line: treat it as surviving forever.
+function survivalLength(node) {
+  return node.isMate || node.isStalemate ? Infinity : variationHeight(node);
+}
+
+// Sort black replies so the lines where black survives longest come first.
+// Only groups made up entirely of black moves are reordered, keeping red's
+// choices and black-winning trees in their original order. Ties keep the
+// original (move-generation) order.
+export function sortBlackReplies(node) {
+  const children = node.children ?? [];
+  for (const child of children) sortBlackReplies(child);
+  if (children.length > 1 && children.every(child => child.color === 'black')) {
+    children.sort((a, b) => {
+      const diff = survivalLength(b) - survivalLength(a);
+      return Number.isNaN(diff) ? 0 : diff;
+    });
+  }
+  return node;
+}
+
 // Refute `mover`'s continuations from position `pos` (turn = `mover`) by
 // searching with `searchColor`. Returns the refutation children of the
 // mover's node, or [] when no refutation was found. Kept in sync between
